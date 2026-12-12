@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订阅转换</title>
+<link rel="stylesheet" href="../../static/css/plugin.css">
+<style>
+  .sw-wrap { padding: 18px 22px; color: #303133; }
+  .sw-card { background: #fff; border: 1px solid #ebeef5; border-radius: 6px; padding: 18px 20px; max-width: 860px; }
+  .sw-title { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+  .sw-sub { font-size: 12px; color: #909399; margin: 0 0 16px; line-height: 1.7; }
+  .sw-row { display: flex; align-items: center; padding: 9px 0; border-bottom: 1px dashed #f0f2f5; font-size: 14px; }
+  .sw-row:last-of-type { border-bottom: none; }
+  .sw-k { width: 108px; color: #606266; flex: 0 0 auto; }
+  .sw-v { flex: 1 1 auto; color: #303133; word-break: break-all; }
+  .sw-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c0c4cc; margin-right: 6px; vertical-align: middle; }
+  .sw-dot.on { background: #67c23a; }
+  .sw-dot.off { background: #f56c6c; }
+  .sw-dot.warn { background: #e6a23c; }
+  .sw-btns { margin: 18px 0 6px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .sw-btn { border: 1px solid #dcdfe6; background: #fff; color: #606266; border-radius: 4px; padding: 9px 16px; font-size: 14px; cursor: pointer; }
+  .sw-btn:hover { border-color: #409eff; color: #409eff; }
+  .sw-btn.primary { background: #409eff; border-color: #409eff; color: #fff; }
+  .sw-btn.primary:hover { background: #66b1ff; border-color: #66b1ff; color: #fff; }
+  .sw-btn[disabled] { opacity: .55; cursor: not-allowed; }
+  .sw-input { width: 108px; border: 1px solid #dcdfe6; border-radius: 4px; padding: 6px 8px; font-size: 14px; color: #303133; }
+  .sw-tip { margin-top: 14px; font-size: 12px; color: #909399; line-height: 1.8; }
+  .sw-msg { margin-top: 12px; font-size: 13px; min-height: 18px; }
+  .sw-msg.ok { color: #67c23a; }
+  .sw-msg.err { color: #f56c6c; }
+  .sw-code { font-family: Consolas, Monaco, monospace; background: #f5f7fa; padding: 1px 5px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="sw-wrap">
+  <div class="sw-card">
+    <p class="sw-title">订阅转换 · 内置后端（离线可用）</p>
+    <p class="sw-sub">
+      本插件自带 subconverter-ng 后端、网页前端与 ACL4SSR 本地规则集，同进程同端口提供。
+      转换与规则拼装全部在本机完成，不经过任何第三方转换服务，也不需要访问 GitHub。
+      网页入口见下方「访问地址」。
+    </p>
+
+    <div class="sw-row">
+      <span class="sw-k">运行状态</span>
+      <span class="sw-v"><span class="sw-dot" id="stDot"></span><span id="stText">读取中…</span></span>
+    </div>
+    <div class="sw-row">
+      <span class="sw-k">监听端口</span>
+      <span class="sw-v">
+        <input class="sw-input" id="portInput" type="number" min="1" max="65535" step="1">
+        <button class="sw-btn" id="btnPort">保存并应用</button>
+      </span>
+    </div>
+    <div class="sw-row">
+      <span class="sw-k">访问地址</span>
+      <span class="sw-v"><span id="urlText">--</span></span>
+    </div>
+    <div class="sw-row">
+      <span class="sw-k">GitHub 镜像</span>
+      <span class="sw-v">
+        <input class="sw-input" id="mirrorInput" type="text" style="width:420px" placeholder="https://testingcf.jsdelivr.net,https://gcore.jsdelivr.net">
+        <button class="sw-btn" id="btnMirror">保存并应用</button>
+      </span>
+    </div>
+    <div class="sw-row">
+      <span class="sw-k">开机自启</span>
+      <span class="sw-v"><label><input type="checkbox" id="autoChk"> 开机自动启动内置后端</label></span>
+    </div>
+    <div class="sw-row">
+      <span class="sw-k">插件版本</span>
+      <span class="sw-v" id="verText">--</span>
+    </div>
+
+    <div class="sw-btns">
+      <button class="sw-btn primary" id="btnOpen">打开订阅转换</button>
+      <button class="sw-btn" id="btnStart">启动</button>
+      <button class="sw-btn" id="btnStop">停止</button>
+      <button class="sw-btn" id="btnRestart">重启</button>
+      <button class="sw-btn" id="btnCopy">复制地址</button>
+    </div>
+
+    <div class="sw-msg" id="msg"></div>
+
+    <p class="sw-tip">
+      · 打开后页面里的「后端地址」留空即为本机内置后端；也可以填其它地址切回公共后端。<br>
+      · 支持 vless（含 reality）、hysteria2、anytls、trojan、ss/ssr、vmess 等节点；规则集取自随包内置的 ACL4SSR，断网也能出完整配置。<br>
+      · 订阅源本身仍需能访问外网；本插件解决的是「转换服务 + 规则拼装」这一环，公共后端被限流或不可达时照常可用。<br>
+      · 若订阅自带的远程配置或规则集指向 raw.githubusercontent.com（该域名常被墙），插件会自动按上面的「GitHub 镜像」改写后再取；清空该栏即关闭改写。<br>
+      · 配置与日志：<span class="sw-code">/etc/mnt/plugins/configs/subweb/</span>、<span class="sw-code">/etc/log/ikuai/plugin-data/subweb/</span>。
+    </p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var PLUGIN = 'plugin_subweb';
+  var state = { port: 25500, status: 0, autostart: 0, version: '', mirror: '' };
+
+  function $(id) { return document.getElementById(id); }
+
+  function setMsg(text, kind) {
+    var el = $('msg');
+    el.textContent = text || '';
+    el.className = 'sw-msg' + (kind ? ' ' + kind : '');
+  }
+
+  function post(body, cb) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/Action/call', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+      if (!data) { setMsg('与路由器通信失败（' + xhr.status + '）', 'err'); return cb(null); }
+      if ((data.Result % 10000) !== 0) {
+        setMsg(data.ErrMsg || '操作失败', 'err');
+        return cb(null);
+      }
+      cb(data);
+    };
+    xhr.onerror = function () { setMsg('与路由器通信失败', 'err'); cb(null); };
+    xhr.send(JSON.stringify(body));
+  }
+
+  function rpc(action, param, cb) {
+    post({ func_name: PLUGIN, action: action, param: param || {} }, cb);
+  }
+
+  function baseUrl() {
+    var host = location.hostname || '192.168.1.1';
+    var p = state.port;
+    return 'http://' + host + (p && String(p) !== '80' ? ':' + p : '') + '/';
+  }
+
+  function render() {
+    var dot = $('stDot'), text = $('stText');
+    if (state.status === 1) {
+      dot.className = 'sw-dot on';
+      text.textContent = '运行中';
+    } else if (state.status === 3) {
+      dot.className = 'sw-dot warn';
+      text.textContent = '前端文件缺失（请重新安装插件）';
+    } else {
+      dot.className = 'sw-dot off';
+      text.textContent = '已停止';
+    }
+    $('portInput').value = state.port;
+    $('urlText').textContent = baseUrl();
+    $('mirrorInput').value = state.mirror || '';
+    $('autoChk').checked = state.autostart === 1;
+    $('verText').textContent = state.version || '--';
+  }
+
+  function refresh() {
+    rpc('show', {}, function (res) {
+      if (!res) return;
+      var d = res.Data || res.data || {};
+      state.port = parseInt(d.port, 10) || 25500;
+      state.status = parseInt(d.status, 10) || 0;
+      state.autostart = parseInt(d.autostart, 10) || 0;
+      state.version = d.version || '';
+      state.mirror = d.mirror || '';
+      render();
+    });
+  }
+
+  function openApp() {
+    var u = baseUrl();
+    var w = window.open(u, '_blank');
+    if (!w) { location.href = u; }
+  }
+
+  $('btnOpen').onclick = openApp;
+
+  $('btnStart').onclick = function () {
+    setMsg('正在启动…');
+    rpc('start', {}, function (res) { if (res) setMsg(res.ErrMsg || '已启动', 'ok'); refresh(); });
+  };
+
+  $('btnStop').onclick = function () {
+    setMsg('正在停止…');
+    rpc('stop', {}, function (res) { if (res) setMsg(res.ErrMsg || '已停止', 'ok'); refresh(); });
+  };
+
+  $('btnRestart').onclick = function () {
+    setMsg('正在重启…');
+    rpc('restart', {}, function (res) { if (res) setMsg(res.ErrMsg || '已重启', 'ok'); refresh(); });
+  };
+
+  $('btnPort').onclick = function () {
+    var v = parseInt($('portInput').value, 10);
+    if (!v || v < 1 || v > 65535) { setMsg('端口必须是 1-65535 之间的数字', 'err'); return; }
+    setMsg('正在应用新端口…');
+    rpc('set_port', { port: String(v) }, function (res) {
+      if (res) setMsg(res.ErrMsg || ('端口已改为 ' + v), 'ok');
+      refresh();
+    });
+  };
+
+  $('btnMirror').onclick = function () {
+    var v = ($('mirrorInput').value || '').replace(/^\s+|\s+$/g, '');
+    if (v && !/^https?:\/\//.test(v)) { setMsg('镜像地址必须以 http:// 或 https:// 开头', 'err'); return; }
+    setMsg('正在应用镜像设置…');
+    rpc('set_mirror', { mirror: v }, function (res) {
+      if (res) setMsg(res.ErrMsg || '已应用', 'ok');
+      refresh();
+    });
+  };
+
+  $('autoChk').onchange = function () {    var on = this.checked;
+    rpc('set_auto_start', { autostart: on ? 'true' : 'false' }, function (res) {
+      if (res) setMsg(on ? '已开启开机自启' : '已关闭开机自启', 'ok');
+      refresh();
+    });
+  };
+
+  $('btnCopy').onclick = function () {
+    var u = baseUrl();
+    var done = function () { setMsg('已复制：' + u, 'ok'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(u).then(done, function () { setMsg(u); });
+    } else {
+      var t = document.createElement('textarea');
+      t.value = u; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) { setMsg(u); }
+      document.body.removeChild(t);
+    }
+  };
+
+  refresh();
+})();
+</script>
+</body>
+</html>

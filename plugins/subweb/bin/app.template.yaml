@@ -1,0 +1,33 @@
+# subconverter-ng · subweb 插件配置（由 service.sh 在启动时渲染）
+listen: "@LISTEN@"
+
+# 前端静态目录（与本进程同源，页面里的 /sub 请求不会跨域）
+web_root: "@WEB_ROOT@"
+
+# 外部配置(ini)与规则集(ruleset)的本地根目录：相对路径全部从这里解析
+local_root: "@LOCAL_ROOT@"
+
+# 面板请求不带 token，这里留空
+api_access_token: ""
+
+# 默认外部配置（前端未指定 &config= 时使用）
+default_config_url: "config/ACL4SSR_Online_Full_NoAuto.ini"
+
+fetch:
+  # 订阅源可能是局域网自建订阅（NAS / 其它设备），必须放行私网
+  allow_private_ips: true
+  timeout: 180s
+  cache_ttl: 300s
+  # 部分订阅站按 UA 分流，默认 UA 可能拿到 421 或极慢的响应；
+  # 页面里的「自定义 User-Agent」(diyua) 会覆盖这里，留空则用后端内置 UA。
+  user_agent: "clash.meta/1.19.3"
+  # raw.githubusercontent.com 多数国内网络不可达：把指向它的规则集/外部配置
+  # 自动改写为镜像地址。逗号分隔、按序回退，留空则不改写。
+  github_mirror: "@GITHUB_MIRROR@"
+  # 外部配置(ini)拉不到时是否回退到上面的 default_config_url（本地预设）。
+  # ShellCrash 这类壳会把 & 存成转义形态（反斜杠 + &），从那里复制出来的
+  # config 值常带尾部反斜杠；加上短链会过期，回退能保证「拉取失败 ≠ 整单失败」。
+  config_fallback: true
+
+ratelimit:
+  enabled: false

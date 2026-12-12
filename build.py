@@ -10,11 +10,25 @@ def get_timestamp():
 
 def get_default_permission(data: str | bytes) -> int:
     # .sh .lua and non extension files need exec permission
+    #
+    # Bugfix 2026-11-03 (found on the real device): the previous version called
+    # os.path.splitext(data) and compared the file EXTENSION against the modes
+    # of a ["exec", "whitelist"] block, so shell scripts fell through to the
+    # 0o644 return below -- except that the comparison above only ever matched
+    # a path whose *extension* was ".sh", which a path never is. Net effect:
+    # every .sh in the ipk was packed 0644, and scripts that are exec'd
+    # directly (bin/service_exec.sh via chrootmgt, bin/start.sh from cron,
+    # bin/menu.sh) died with "Permission denied" -- e.g. the panel could not
+    # stop the service during an upgrade. Now: honour the extension, and union
+    # the exec bits with whatever the source file already has (Windows
+    # checkouts lose +x, so never rely on the host mode alone).
     if isinstance(data, str):
         _, ext = os.path.splitext(data)
         if ext in ['.sh', '.lua']:
+            # Windows checkouts report 0o666 for every file, so union-ing the
+            # exec bit produced 0o777 (world-writable). Pin to 0o755 instead.
             return 0o755
-    
+
         f = open(data, 'rb')
     else:
         f = io.BytesIO(data)

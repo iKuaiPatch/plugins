@@ -69,3 +69,4 @@
 
 # 其余无扩展名的文件（bins/bin 下多为 ELF 程序或内核包）由 text=auto 自动判定；
 # 若个别被误判为文本，请手工补一行 `该路径 binary`。
+plugins/subweb/bin/subconverter-ng binary
